@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивы · Катя &amp; Алексей · 09.10.2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4EEE1;
+    --paper-2:#EFE7D6;
+    --ink:#173A2F;
+    --ink-soft:#5E6E64;
+    --gold:#B5893B;
+    --gold-lt:#D6BB7E;
+    --line:#D9CDB4;
+    --stage:#0B1612;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:var(--stage);
+    color:var(--ink);
+    font-family:'Jost',sans-serif;
+    overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  /* atmospheric stage */
+  #stage{position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;}
+  #stage::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(40,74,62,.55), transparent 60%),
+      radial-gradient(120% 120% at 50% 120%, rgba(181,137,59,.10), transparent 55%),
+      var(--stage);
+  }
+  #stage::after{ /* grain */
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .slide{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:5vh 6vw;opacity:0;pointer-events:none;transition:opacity .6s ease;
+  }
+  .slide.active{opacity:1;pointer-events:auto;}
+
+  .card{
+    position:relative;width:min(1080px,92vw);height:min(660px,88vh);
+    background:linear-gradient(160deg,var(--paper),var(--paper-2));
+    padding:64px 76px;
+    display:flex;flex-direction:column;justify-content:center;
+    box-shadow:0 40px 90px rgba(0,0,0,.55), inset 0 0 0 1px rgba(181,137,59,.18);
+    overflow:hidden;
+  }
+  /* double gold frame */
+  .frame{position:absolute;inset:18px;border:1px solid rgba(181,137,59,.55);pointer-events:none;}
+  .frame::before{content:"";position:absolute;inset:5px;border:1px solid rgba(181,137,59,.22);}
+  /* deco corners */
+  .corner{position:absolute;width:46px;height:46px;border:0;}
+  .corner::before,.corner::after{content:"";position:absolute;background:var(--gold);}
+  .corner::before{width:46px;height:1.5px;}
+  .corner::after{height:46px;width:1.5px;}
+  .corner.tl{top:30px;left:30px;}
+  .corner.tr{top:30px;right:30px;}
+  .corner.tr::before{right:0;} .corner.tr::after{right:0;}
+  .corner.bl{bottom:30px;left:30px;} .corner.bl::before{bottom:0;} .corner.bl::after{bottom:0;}
+  .corner.br{bottom:30px;right:30px;} .corner.br::before{right:0;bottom:0;} .corner.br::after{right:0;bottom:0;}
+
+  .index{
+    position:absolute;top:40px;right:64px;
+    font-family:'Cormorant Garamond',serif;font-weight:500;font-size:150px;line-height:1;
+    color:transparent;-webkit-text-stroke:1px rgba(181,137,59,.40);
+    user-select:none;
+  }
+  .eyebrow{
+    font-family:'Jost',sans-serif;font-weight:400;font-size:12.5px;
+    letter-spacing:.42em;text-transform:uppercase;color:var(--gold);
+  }
+  .ttl{
+    font-family:'Cormorant Garamond',serif;font-weight:500;
+    font-size:clamp(38px,5vw,62px);line-height:1.02;color:var(--ink);
+    margin-top:6px;max-width:14ch;
+  }
+  .divider{display:flex;align-items:center;gap:12px;margin:26px 0 24px;width:220px;}
+  .divider .ln{height:1px;background:var(--gold);flex:1;}
+  .divider .dot{width:6px;height:6px;background:var(--gold);transform:rotate(45deg);}
+
+  .field{margin-bottom:20px;max-width:680px;}
+  .field .lab{
+    font-family:'Jost',sans-serif;font-weight:500;font-size:11px;
+    letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:5px;
+  }
+  .field p{
+    font-family:'Cormorant Garamond',serif;font-weight:400;
+    font-size:clamp(19px,2.1vw,24px);line-height:1.45;color:var(--ink);
+  }
+  .note{
+    font-family:'Cormorant Garamond',serif;font-style:italic;font-size:19px;
+    color:var(--ink-soft);margin-top:6px;
+  }
+
+  /* entrance stagger */
+  .slide.active .reveal{animation:rise .8s cubic-bezier(.2,.7,.2,1) both;}
+  .slide.active .reveal:nth-child(1){animation-delay:.05s;}
+  .slide.active .reveal:nth-child(2){animation-delay:.14s;}
+  .slide.active .reveal:nth-child(3){animation-delay:.23s;}
+  .slide.active .reveal:nth-child(4){animation-delay:.32s;}
+  .slide.active .reveal:nth-child(5){animation-delay:.41s;}
+  .slide.active .reveal:nth-child(6){animation-delay:.50s;}
+  @keyframes rise{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+
+  /* ===== COVER ===== */
+  .cover{align-items:center;text-align:center;}
+  .cover .card{align-items:center;}
+  .monogram{
+    font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;
+    font-size:clamp(56px,8vw,104px);color:var(--ink);line-height:1;
+    display:flex;align-items:center;gap:18px;
+  }
+  .monogram .amp{color:var(--gold);font-size:.7em;}
+  .fan{margin:0 auto 6px;width:120px;height:46px;}
+  .meta{font-family:'Jost',sans-serif;font-weight:300;font-size:13px;letter-spacing:.34em;text-transform:uppercase;color:var(--ink-soft);margin-top:18px;}
+  .msg{
+    font-family:'Cormorant Garamond',serif;font-size:clamp(20px,2.3vw,26px);
+    line-height:1.7;color:var(--ink);max-width:32ch;margin:30px auto 0;
+  }
+  .msg .sign{display:block;margin-top:18px;font-style:italic;color:var(--gold);font-size:.85em;letter-spacing:.02em;}
+
+  .kicker{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:24px;color:var(--gold);}
+
+  /* intro list */
+  .ilist{list-style:none;margin-top:6px;}
+  .ilist li{
+    font-family:'Cormorant Garamond',serif;font-size:clamp(19px,2.1vw,24px);
+    line-height:1.85;color:var(--ink);padding-left:30px;position:relative;
+  }
+  .ilist li::before{content:"";position:absolute;left:0;top:.78em;width:8px;height:8px;background:var(--gold);transform:rotate(45deg);}
+
+  /* nav */
+  #bar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:16px;align-items:center;z-index:20;}
+  .nav{background:transparent;color:var(--gold-lt);border:1px solid rgba(214,187,126,.4);
+    width:44px;height:44px;border-radius:50%;cursor:pointer;font-family:'Cormorant Garamond',serif;font-size:22px;transition:.25s;}
+  .nav:hover{background:rgba(214,187,126,.14);color:#fff;}
+  #count{font-family:'Jost',sans-serif;color:#bdae8f;font-size:12px;letter-spacing:.22em;min-width:70px;text-align:center;}
+  .hint{position:fixed;top:18px;right:22px;font-family:'Jost',sans-serif;color:#6f7d72;font-size:11px;letter-spacing:.12em;z-index:20;}
+
+  @media print{
+    body,#stage{height:auto;display:block;background:#fff;}
+    #bar,.hint,#stage::before,#stage::after{display:none;}
+    .slide{position:relative;opacity:1!important;inset:auto;height:100vh;page-break-after:always;padding:4vh 4vw;}
+    .card{box-shadow:none;height:92vh;}
+    .slide.active .reveal{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ===================== COVER ===================== -->
+  <section class="slide cover active">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div>
+      <svg class="fan reveal" viewBox="0 0 120 46" fill="none">
+        <g stroke="#B5893B" stroke-width="1">
+          <path d="M60 44 L60 6"/><path d="M60 44 L40 10"/><path d="M60 44 L80 10"/>
+          <path d="M60 44 L22 18"/><path d="M60 44 L98 18"/><path d="M60 44 L6 30"/><path d="M60 44 L114 30"/>
+        </g>
+        <circle cx="60" cy="44" r="2.5" fill="#B5893B"/>
+      </svg>
+      <div class="eyebrow reveal">Свадьба · 9 октября 2026</div>
+      <div class="monogram reveal">Катя<span class="amp">&amp;</span>Алексей</div>
+      <div class="meta reveal">Пушкин · ресторан «SV»</div>
+      <p class="msg reveal">
+        8 лет вместе — и наконец главный день.<br>
+        Дальше — интерактивы вечера: тёплые, без пошлости,
+        под две компании, которые сегодня станут одной.<br>
+        Поехали.
+        <span class="sign">— и пусть будет по-доброму</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== INTRO ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div>
+      <div class="eyebrow reveal">Как устроен вечер</div>
+      <h2 class="ttl reveal" style="max-width:18ch">Формат интерактивов</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <ul class="ilist reveal">
+        <li>Всё проходит <b>на экране</b> — гости играют, не вставая из-за столов</li>
+        <li>Соревнуемся <b>командами-столами</b>, ведём общий счёт весь вечер</li>
+        <li>Тон мягкий и тёплый — одинаково для старших гостей и компании друзей</li>
+        <li>Часть конкурсов <b>о паре</b> — ваши фотографии, привычки, 8 лет вместе</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== 01 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">01</div>
+      <div class="eyebrow reveal">Музыка</div>
+      <h2 class="ttl reveal">Угадай мелодию</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Гости угадывают песни по короткому отрывку.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Несколько туров — кино, хиты разных лет. Кто первым назвал — очко его столу.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 02 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">02</div>
+      <div class="eyebrow reveal">Логика</div>
+      <h2 class="ttl reveal">Где логика</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Слайды из известной телеигры: по картинкам нужно найти общее скрытое слово.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Показываем слайд — столы ищут ответ на скорость — открываем разгадку.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 03 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">03</div>
+      <div class="eyebrow reveal">Квиз</div>
+      <h2 class="ttl reveal">Назад в 90-е</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Ностальгический квиз про девяностые — попадает в сердце и старшим гостям, и компании друзей.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Вопрос и варианты ответа на экране — столы выбирают — начисляем очки. Готовая презентация.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 04 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">04</div>
+      <div class="eyebrow reveal">Слова</div>
+      <h2 class="ttl reveal">Гласные</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>На экране свадебное слово без гласных — нужно догадаться, что зашифровано.</p></div>
+      <div class="field reveal"><div class="lab">Пример</div><p>«СВ-Д-БН-Е П-Т-Ш-СТВ-Е» — свадебное путешествие. Кто первым расшифровал — забирает очко.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 05 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">05</div>
+      <div class="eyebrow reveal">Песни</div>
+      <h2 class="ttl reveal">Эмодзи-песни</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Название песни зашифровано цепочкой эмодзи — нужно его угадать.</p></div>
+      <div class="field reveal"><div class="lab">Примеры</div><p>От ретро-хитов до современных — «Зелёные глаза», «Розовое вино», «Трава у дома».</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 06 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">06</div>
+      <div class="eyebrow reveal">О паре</div>
+      <h2 class="ttl reveal">Я тебя знаю</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Тёплая игра «кто кого лучше знает» — вопросы о вас двоих.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Ведущий задаёт вопрос залу, гости говорят что думают, и Катя с Лёшей тоже отвечают.</p></div>
+      <div class="note reveal">Без табличек — живой разговор, отвечают все.</div>
+    </div>
+  </section>
+
+  <!-- ===================== 07 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">07</div>
+      <div class="eyebrow reveal">О паре</div>
+      <h2 class="ttl reveal">Кто это сказал</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>На экране бытовая фраза — гости угадывают, кто из них её обычно говорит: Катя или Лёша.</p></div>
+      <div class="field reveal"><div class="lab">Примеры фраз</div><p>«Давай завтра» · «Я сейчас всё уберу» · «Поехали!» <i>(вопросы ещё придумаем)</i></p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 08 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">08</div>
+      <div class="eyebrow reveal">О паре · Путешествия</div>
+      <h2 class="ttl reveal">Кругосветка молодожёнов</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Угадай города и страны из ваших путешествий по фото достопримечательностей.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Фото на экране — столы называют место — открываем, где это было.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 09 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">09</div>
+      <div class="eyebrow reveal">О паре</div>
+      <h2 class="ttl reveal">Хронология</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Ваши фотографии разных лет — гости выстраивают их в правильном порядке.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Снимки вперемешку на экране — столы определяют, что за чем — открываем верную хронологию.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 10 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">10</div>
+      <div class="eyebrow reveal">Угадайка</div>
+      <h2 class="ttl reveal">Алкоголь по силуэту</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>На экране тёмный силуэт бутылки — нужно угадать напиток.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Силуэт — гости называют марку — проявляется настоящая бутылка. Например, Aperol.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 11 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">11</div>
+      <div class="eyebrow reveal">Нейросеть</div>
+      <h2 class="ttl reveal">Фейковое фото</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Берём реальное фото и нейросетью меняем одну деталь — гости ищут, что не так.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Фото на экране — столы находят правку — обводим изменённое место.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 12 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">12</div>
+      <div class="eyebrow reveal">Творческий</div>
+      <h2 class="ttl reveal">Лучший рассказ о паре</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Гости сочиняют тёплый, искренний рассказ о Кате и Лёше — кто как захочет.</p></div>
+      <div class="field reveal"><div class="lab">Как проходит</div><p>Желающие выступают, зал выбирает самый душевный.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 13 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">13</div>
+      <div class="eyebrow reveal">Финал</div>
+      <h2 class="ttl reveal">Сертификаты в подарок</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Тёплый финал — пара дарит гостям именные сертификаты.</p></div>
+      <div class="field reveal"><div class="lab">Примеры</div><p>Совместный поход в театр · спа · ужин дома.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 14 ===================== -->
+  <section class="slide">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div><div class="index">14</div>
+      <div class="eyebrow reveal">Кино</div>
+      <h2 class="ttl reveal">Свадебные актёры</h2>
+      <div class="divider reveal"><span class="dot"></span><span class="ln"></span></div>
+      <div class="field reveal"><div class="lab">Суть</div><p>Кадры знаменитых свадеб из кино — угадай фильм и кто жених и невеста.</p></div>
+      <div class="field reveal"><div class="lab">Пример</div><p>«Медовый месяц в Лас-Вегасе» — Николас Кейдж и Сара Джессика Паркер.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== CLOSING ===================== -->
+  <section class="slide cover">
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="frame"></div>
+      <div class="eyebrow reveal">Что дальше</div>
+      <div class="kicker reveal" style="margin-top:10px">Осталось собрать материал —</div>
+      <div class="monogram reveal" style="font-size:clamp(40px,6vw,72px);margin-top:6px">и можно запускать</div>
+      <div class="divider reveal" style="margin-left:auto;margin-right:auto"><span class="ln"></span><span class="dot"></span><span class="ln"></span></div>
+      <p class="msg reveal" style="margin-top:4px">Нужны ваши фотографии разных лет, любимые песни и пара историй — остальное собирается в слайды.</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="hint">← → листать · F11 на весь экран · Ctrl+P → PDF</div>
+<div id="bar">
+  <button class="nav" onclick="go(-1)">‹</button>
+  <span id="count"></span>
+  <button class="nav" onclick="go(1)">›</button>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    document.getElementById('count').textContent=String(i+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+  }
+  function go(d){show(i+d);}
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(1);
+    if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1);
+    if(e.key==='Home')show(0);
+    if(e.key==='End')show(slides.length-1);
+  });
+  document.getElementById('stage').addEventListener('click',e=>{
+    if(e.target.closest('.nav'))return;
+    go(e.clientX/window.innerWidth>0.5?1:-1);
+  });
+  show(0);
+</script>
+</body>
+</html>
